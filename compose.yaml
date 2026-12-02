@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: schq
+      MYSQL_USER: schq
+      MYSQL_PASSWORD: ${SCHQ_DB_PASSWORD:?Set SCHQ_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${SCHQ_ROOT_PASSWORD:?Set SCHQ_ROOT_PASSWORD}
+    volumes:
+      - schq-db:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --user=\"$$MYSQL_USER\" --password=\"$$MYSQL_PASSWORD\" $$MYSQL_DATABASE -Nse 'SELECT id FROM queue_mutex WHERE id=1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  app:
+    build: .
+    environment:
+      DB_DSN: mysql:host=db;dbname=schq;charset=utf8mb4
+      DB_USER: schq
+      DB_PASSWORD: ${SCHQ_DB_PASSWORD:?Set SCHQ_DB_PASSWORD}
+      APP_URL: ${SCHQ_APP_URL:-http://localhost:8080}
+      APP_DEMO: "1"
+      APP_SECURE: ${SCHQ_SECURE_COOKIE:-0}
+      BRIDGE_KEY: ${SCHQ_BRIDGE_KEY:-}
+      SESSION_IDLE_MINUTES: ${SCHQ_SESSION_IDLE_MINUTES:-30}
+      KIOSK_RETURN_SECONDS: ${SCHQ_KIOSK_RETURN_SECONDS:-30}
+      KIOSK_AUTOPRINT: ${SCHQ_KIOSK_AUTOPRINT:-0}
+    ports:
+      - "${SCHQ_BIND:-127.0.0.1}:8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  schq-db:

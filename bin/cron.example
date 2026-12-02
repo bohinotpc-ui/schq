@@ -1,0 +1,2 @@
+# Edit paths. Install under a dedicated backup user in that user's crontab.
+15 2 * * * /bin/bash -c 'set -a; source /etc/schq/backup.env; exec /bin/bash /opt/schq/bin/backup.sh'
